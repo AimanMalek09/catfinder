@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cat Matcher - Find Your Purrfect Match</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 500px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .card-container {
+            position: relative;
+            width: 100%;
+            height: 500px;
+            perspective: 1000px;
+        }
+
+        .gallery-container {
+            width: 100%;
+            min-height: 500px;
+        }
+
+        .card {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: white;
+            border-radius: 20px;
+            cursor: grab;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            user-select: none;
+        }
+
+        .card:active {
+            cursor: grabbing;
+        }
+
+        .card.swiping {
+            transition: none;
+        }
+
+        .card img {
+            width: 100%;
+            height: 400px;
+            object-fit: cover;
+            border-radius: 20px 20px 0 0;
+            background: #f0f0f0;
+        }
+
+        .card-info {
+            padding: 20px;
+            text-align: center;
+        }
+
+        .card-info h2 {
+            font-size: 1.5em;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .card-info p {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .swipe-indicator {
+            position: absolute;
+            top: 50%;
+            font-size: 5em;
+            font-weight: bold;
+            opacity: 0;
+            transition: opacity 0.2s;
+            pointer-events: none;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            transform: translateY(-50%) rotate(-20deg);
+        }
+
+        .swipe-indicator.like {
+            right: 30px;
+            color: #4caf50;
+        }
+
+        .swipe-indicator.nope {
+            left: 30px;
+            color: #f44336;
+        }
+
+        .buttons {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 30px;
+        }
+
+        .btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            border: none;
+            background: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn.nope {
+            color: #f44336;
+        }
+
+        .btn.like {
+            color: #4caf50;
+        }
+
+        .stats {
+            background: rgba(255,255,255,0.2);
+            border-radius: 15px;
+            padding: 15px;
+            margin-top: 30px;
+            color: white;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 10px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #666;
+            font-size: 1.2em;
+        }
+
+        .no-more-cards {
+            text-align: center;
+            padding: 60px 20px;
+            color: white;
+        }
+
+        .no-more-cards h2 {
+            font-size: 2em;
+            margin-bottom: 20px;
+        }
+
+        .reset-btn {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 30px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            transition: transform 0.2s;
+        }
+
+        .reset-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .liked-cats-gallery {
+            text-align: center;
+            color: white;
+        }
+
+        .gallery-header {
+            margin-bottom: 30px;
+        }
+
+        .gallery-header h2 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .gallery-navigation {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 30px;
+            margin-top: 30px;
+        }
+
+        .nav-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: none;
+            background: white;
+            cursor: pointer;
+            font-size: 1.5em;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            transition: transform 0.2s, opacity 0.2s;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .nav-btn:hover:not(:disabled) {
+            transform: scale(1.1);
+        }
+
+        .nav-btn:active:not(:disabled) {
+            transform: scale(0.95);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .gallery-counter {
+            font-size: 1.2em;
+            font-weight: bold;
+            min-width: 100px;
+        }
+
+        .liked-cat-card {
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .liked-cat-card img {
+            width: 100%;
+            height: 400px;
+            object-fit: cover;
+        }
+
+        .liked-cat-card .card-info {
+            padding: 20px;
+        }
+
+        .liked-cat-card .card-info h2 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .liked-cat-card .card-info p {
+            color: #666;
+        }
+
+        .gallery-actions {
+            margin-top: 30px;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Cat Matcher</h1>
+        </div>
+
+        <div class="card-container" id="cardContainer">
+            <!-- Cards will be inserted here -->
+        </div>
+
+        <div class="gallery-container" id="galleryContainer" style="display: none;">
+            <!-- Gallery will be inserted here -->
+        </div>
+
+        <div class="buttons" id="swipeButtons">
+            <button class="btn nope" onclick="swipeCard('left')">✕</button>
+            <button class="btn like" onclick="swipeCard('right')">♥</button>
+        </div>
+
+        <div class="stats" id="statsContainer">
+            <h3>Your Preferences</h3>
+            <div class="stats-row">
+                <div class="stat-item">
+                    <div class="stat-number" id="likesCount">0</div>
+                    <div class="stat-label">Likes</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="passesCount">0</div>
+                    <div class="stat-label">Passes</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const catTags = ['cute', 'kitten', 'funny', 'sleeping', 'playing', 'silly', 'fluffy', 'orange', 'black', 'white'];
+        let currentCardIndex = 0;
+        let cards = [];
+        let stats = {
+            likes: 0,
+            passes: 0
+        };
+        let likedCats = []; // Store all liked cat images
+
+        let isDragging = false;
+        let startX = 0;
+        let currentX = 0;
+
+        function getRandomTag() {
+            return catTags[Math.floor(Math.random() * catTags.length)];
+        }
+
+        function createCard(index) {
+            const tag = getRandomTag();
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.style.zIndex = 10 - index;
+            
+            const likeIndicator = document.createElement('div');
+            likeIndicator.className = 'swipe-indicator like';
+            likeIndicator.textContent = 'LIKE';
+            
+            const nopeIndicator = document.createElement('div');
+            nopeIndicator.className = 'swipe-indicator nope';
+            nopeIndicator.textContent = 'NOPE';
+            
+            card.innerHTML = `
+                <img src="https://cataas.com/cat/${tag}?${Date.now() + index}" alt="Cat picture" loading="lazy">
+                <div class="card-info">
+                    <h2>Adorable Cat</h2>
+                    <p>#${tag}</p>
+                </div>
+            `;
+            
+            card.appendChild(likeIndicator);
+            card.appendChild(nopeIndicator);
+            
+            // Add touch and mouse events
+            card.addEventListener('mousedown', handleDragStart);
+            card.addEventListener('touchstart', handleDragStart);
+            
+            return card;
+        }
+
+        function handleDragStart(e) {
+            if (e.target.tagName === 'IMG') return;
+            
+            const card = e.currentTarget;
+            if (card !== cards[currentCardIndex]) return;
+            
+            isDragging = true;
+            card.classList.add('swiping');
+            
+            startX = e.type === 'mousedown' ? e.clientX : e.touches[0].clientX;
+            
+            document.addEventListener('mousemove', handleDragMove);
+            document.addEventListener('touchmove', handleDragMove);
+            document.addEventListener('mouseup', handleDragEnd);
+            document.addEventListener('touchend', handleDragEnd);
+        }
+
+        function handleDragMove(e) {
+            if (!isDragging) return;
+            
+            currentX = e.type === 'mousemove' ? e.clientX : e.touches[0].clientX;
+            const deltaX = currentX - startX;
+            const card = cards[currentCardIndex];
+            
+            const rotation = deltaX / 20;
+            card.style.transform = `translateX(${deltaX}px) rotate(${rotation}deg)`;
+            
+            const likeIndicator = card.querySelector('.swipe-indicator.like');
+            const nopeIndicator = card.querySelector('.swipe-indicator.nope');
+            
+            if (deltaX > 50) {
+                likeIndicator.style.opacity = Math.min(deltaX / 100, 1);
+                nopeIndicator.style.opacity = 0;
+            } else if (deltaX < -50) {
+                nopeIndicator.style.opacity = Math.min(Math.abs(deltaX) / 100, 1);
+                likeIndicator.style.opacity = 0;
+            } else {
+                likeIndicator.style.opacity = 0;
+                nopeIndicator.style.opacity = 0;
+            }
+        }
+
+        function handleDragEnd(e) {
+            if (!isDragging) return;
+            
+            isDragging = false;
+            const deltaX = currentX - startX;
+            const card = cards[currentCardIndex];
+            
+            document.removeEventListener('mousemove', handleDragMove);
+            document.removeEventListener('touchmove', handleDragMove);
+            document.removeEventListener('mouseup', handleDragEnd);
+            document.removeEventListener('touchend', handleDragEnd);
+            
+            card.classList.remove('swiping');
+            
+            if (Math.abs(deltaX) > 100) {
+                completeSwipe(deltaX > 0 ? 'right' : 'left');
+            } else {
+                card.style.transform = '';
+                card.querySelector('.swipe-indicator.like').style.opacity = 0;
+                card.querySelector('.swipe-indicator.nope').style.opacity = 0;
+            }
+        }
+
+        function swipeCard(direction) {
+            const card = cards[currentCardIndex];
+            if (!card) return;
+            
+            const distance = direction === 'right' ? 1000 : -1000;
+            const rotation = direction === 'right' ? 30 : -30;
+            
+            card.style.transition = 'transform 0.5s ease';
+            card.style.transform = `translateX(${distance}px) rotate(${rotation}deg)`;
+            
+            const indicator = direction === 'right' ? 
+                card.querySelector('.swipe-indicator.like') : 
+                card.querySelector('.swipe-indicator.nope');
+            indicator.style.opacity = 1;
+            
+            setTimeout(() => {
+                completeSwipe(direction);
+            }, 500);
+        }
+
+        function completeSwipe(direction) {
+            const card = cards[currentCardIndex];
+            
+            if (direction === 'right') {
+                // Save the liked cat info
+                const img = card.querySelector('img');
+                const tag = card.querySelector('.card-info p').textContent;
+                likedCats.push({
+                    src: img.src,
+                    tag: tag
+                });
+                stats.likes++;
+            } else {
+                stats.passes++;
+            }
+            
+            card.remove();
+            updateStats();
+            currentCardIndex++;
+            
+            if (currentCardIndex >= cards.length) {
+                showNoMoreCards();
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('likesCount').textContent = stats.likes;
+            document.getElementById('passesCount').textContent = stats.passes;
+        }
+
+        function showNoMoreCards() {
+            const container = document.getElementById('cardContainer');
+            const viewLikedBtn = stats.likes > 0 ? 
+                '<button class="reset-btn" onclick="showLikedCats()" style="margin-right: 10px;">View Your Likes</button>' : 
+                '';
+            
+            container.innerHTML = `
+                <div class="no-more-cards">
+                    <h2>You've seen all the cats!</h2>
+                    <p style="margin: 20px 0;">You liked ${stats.likes} cat${stats.likes !== 1 ? 's' : ''} and passed on ${stats.passes}.</p>
+                    ${viewLikedBtn}
+                    <h2></h2>
+                    <button class="reset-btn" onclick="resetApp()">See More Cats</button>
+                </div>
+            `;
+        }
+
+        function resetApp() {
+            currentCardIndex = 0;
+            stats = { likes: 0, passes: 0, total: 0 };
+            
+            // Show main content and hide gallery
+            document.getElementById('cardContainer').style.display = 'block';
+            document.getElementById('swipeButtons').style.display = 'flex';
+            document.getElementById('statsContainer').style.display = 'block';
+            document.getElementById('galleryContainer').style.display = 'none';
+            
+            updateStats();
+            initializeApp();
+        }
+
+        let currentGalleryIndex = 0;
+
+        function showLikedCats() {
+            if (likedCats.length === 0) {
+                alert('You haven\'t liked any cats yet!');
+                return;
+            }
+
+            // Hide main content and show gallery
+            document.getElementById('cardContainer').style.display = 'none';
+            document.getElementById('swipeButtons').style.display = 'none';
+            document.getElementById('statsContainer').style.display = 'none';
+            document.getElementById('galleryContainer').style.display = 'block';
+
+            currentGalleryIndex = 0;
+            renderGallery();
+        }
+
+        function renderGallery() {
+            const container = document.getElementById('galleryContainer');
+            const cat = likedCats[currentGalleryIndex];
+            const isFirst = currentGalleryIndex === 0;
+            const isLast = currentGalleryIndex === likedCats.length - 1;
+
+            container.innerHTML = `
+                <div class="liked-cats-gallery">
+                    <div class="gallery-header">
+                        <h2>Your Favorite Cats</h2>
+                        <p>Cats you loved</p>
+                    </div>
+
+                    <div class="liked-cat-card">
+                        <img src="${cat.src}" alt="Liked cat">
+                        <div class="card-info">
+                            <h2>Cat #${currentGalleryIndex + 1}</h2>
+                            <p>${cat.tag}</p>
+                        </div>
+                    </div>
+
+                    <div class="gallery-navigation">
+                        <button class="nav-btn" onclick="previousCat()" ${isFirst ? 'disabled' : ''}>←</button>
+                        <div class="gallery-counter">${currentGalleryIndex + 1} / ${likedCats.length}</div>
+                        <button class="nav-btn" onclick="nextCat()" ${isLast ? 'disabled' : ''}>→</button>
+                    </div>
+
+                    <div class="gallery-actions">
+                        <button class="reset-btn" onclick="backToResults()">Back to Results</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function nextCat() {
+            if (currentGalleryIndex < likedCats.length - 1) {
+                currentGalleryIndex++;
+                renderGallery();
+            }
+        }
+
+        function previousCat() {
+            if (currentGalleryIndex > 0) {
+                currentGalleryIndex--;
+                renderGallery();
+            }
+        }
+
+        function backToResults() {
+            // Show main content and hide gallery
+            document.getElementById('cardContainer').style.display = 'block';
+            document.getElementById('swipeButtons').style.display = 'flex';
+            document.getElementById('statsContainer').style.display = 'block';
+            document.getElementById('galleryContainer').style.display = 'none';
+            
+            showNoMoreCards();
+        }
+
+        function initializeApp() {
+            const container = document.getElementById('cardContainer');
+            container.innerHTML = '<div class="loading">Loading adorable cats...</div>';
+            
+            cards = [];
+            
+            // Create 10 cards
+            for (let i = 0; i < 10; i++) {
+                const card = createCard(i);
+                cards.push(card);
+            }
+            
+            // Wait a bit then add cards to DOM
+            setTimeout(() => {
+                container.innerHTML = '';
+                cards.forEach(card => container.appendChild(card));
+            }, 500);
+        }
+
+        // Initialize the app
+        initializeApp();
+
+        // Add keyboard navigation for gallery
+        document.addEventListener('keydown', (e) => {
+            const galleryContainer = document.getElementById('galleryContainer');
+            if (galleryContainer.style.display === 'block') {
+                if (e.key === 'ArrowLeft') {
+                    previousCat();
+                } else if (e.key === 'ArrowRight') {
+                    nextCat();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
